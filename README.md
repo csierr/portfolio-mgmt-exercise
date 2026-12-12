@@ -56,4 +56,4 @@ At the end I added the case I based on as a health check during development that
 
 For use of LLMs here I attach my Claude conversation, which was pretty short. I currently have not renewed my personal plan and only have the one I use for work on another computer, so for this I limited myself to search and refresh some concepts at Geeks4Geeks for fun and to feel different, but I use Claude Code on a daily basis for my development tasks at work as a Software/ML Engineer. 
 
-In this case from the chat I only asked for some context and deepen into the problem itself, and a final review of my implementation, I attach the conversation here.
+In this case from the chat I only asked for some context and deepen into the problem itself, and a final review of my implementation, I attach the conversation in the repository in the file `claude_chat.txt`.
