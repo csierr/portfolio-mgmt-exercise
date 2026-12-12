@@ -1,0 +1,145 @@
+Hola estoy haciendo un ejercicio técnico y quiero que me ayudes a entender bien el problema, porfavor no me hagas el código, de momento quiero entender bien el problema, su contexto y lo que debo hacer. Esta es la descripcion:
+
+You’re building a portfolio management module, part of a personal investments and trading app
+Construct a simple Portfolio class that has a collection of Stocks. Assume each Stock has a “Current Price” method that receives the last available price. Also, the Portfolio class has a collection of “allocated” Stocks that represents the distribution of the Stocks the Portfolio is aiming (i.e. 40% META, 60% APPL)
+Provide a portfolio rebalance method to know which Stocks should be sold and which ones should be bought to have a balanced Portfolio based on the portfolio’s allocation
+Add documentation/comments to understand your thinking process and solution
+Important: If you use LLMs that’s ok, but you must share the conversations
+El contexto
+
+Un portafolio es el conjunto de acciones que tiene un inversionista. Además, define una distribución objetivo (allocation), por ejemplo "quiero que el 40% de mi plata esté en META y el 60% en Apple" (el enunciado dice APPL, pero el ticker real es AAPL).
+
+El problema es que los precios cambian. Aunque hayas partido con un 40/60 perfecto, si META sube y Apple no, META pasa a pesar más de lo que querías. Rebalancear es vender de lo que sobra y comprar de lo que falta para volver al objetivo.
+
+El porcentaje se mide sobre el valor en dinero, no sobre la cantidad de acciones.
+
+Un ejemplo
+Acción	Cantidad	Precio	Valor actual	Peso actual	Objetivo	Valor objetivo	Operación
+META	10	$500	$5.000	50%	40%	$4.000	Vender $1.000 (2 acciones)
+AAPL	25	$200	$5.000	50%	60%	$6.000	Comprar $1.000 (5 acciones)
+
+La lógica es calcular el valor total, luego cuánto debería valer cada acción según su porcentaje y, por último, la diferencia con lo que vale hoy. Esa diferencia dividida por el precio te dice cuántas acciones comprar o vender.
+
+Lo que te piden
+Stock: representa una acción, con su identificador y una forma de obtener su último precio.
+Portfolio: sabe qué acciones tienes, cuántas de cada una y cuál es la distribución objetivo.
+Rebalance: devuelve qué vender y qué comprar. No necesita ejecutar las operaciones.
+Documentación: explicar tus decisiones y supuestos.
+Ambigüedades que deberías resolver
+Cantidades: el enunciado no las menciona, pero sin ellas no puedes calcular el valor actual.
+"Current Price": "receives the last available price" puede significar que el método entrega el último precio o que lo recibe desde afuera. Elige una lectura y explícala.
+Fracciones de acciones: permitirlas simplifica todo. Si no, hay redondeos y puede sobrar o faltar dinero.
+Caja y comisiones: lo más simple es asumir que no hay comisiones y que las ventas financian las compras.
+Casos borde
+Tienes una acción que no está en el objetivo (lo lógico es venderla completa).
+El objetivo incluye una acción que aún no tienes (hay que comprarla).
+Los porcentajes no suman 100%.
+El portafolio está vacío o hay un precio cero o negativo.
+Errores de precisión al usar decimales con dinero.
+
+Probablemente lo que más se evalúe no sea la matemática, que es simple, sino cómo modelas el problema, qué supuestos declaras y qué tan claro queda. No hace falta agregar base de datos, API ni interfaz si no te las piden.
+
+Como siguiente paso, intenta explicar con tus palabras qué entradas y salidas tendría rebalance. ¿Qué devolvería en el ejemplo de arriba?
+
+Cómo se vería por ejemplo mi conjunto de acciones como un array o vector, y la distribucion deseada?
+
+Conceptualmente tienes tres datos distintos: cuántas acciones tienes, cuánto vale cada una y cuánto quieres que pese cada una.
+
+Como vectores, donde la posición indica a qué acción corresponde cada número:
+
+	Posición 0	Posición 1
+tickers	META	AAPL
+cantidades	10	25
+precios	500	200
+objetivo	0.40	0.60
+
+Con esto, cantidades × precios = [5000, 5000], el total es 10000, el valor deseado es objetivo × total = [4000, 6000] y la diferencia es [-1000, +1000]. Negativo significa vender y positivo, comprar.
+
+El problema de los vectores es que dependen del orden: si una lista queda desordenada, o tienes una acción que no está en el objetivo, los cálculos se cruzan.
+
+Como diccionarios (clave-valor) se ve más natural para este caso, usando el ticker como clave:
+
+tenencias = { META: 10,   AAPL: 25   }
+precios   = { META: 500,  AAPL: 200  }
+objetivo  = { META: 0.40, AAPL: 0.60 }
+
+Así, cada dato se busca por nombre. Los casos borde también quedan claros:
+
+tenencias = { META: 10, TSLA: 4 }
+objetivo  = { META: 0.40, AAPL: 0.60 }
+
+Aquí TSLA tiene objetivo 0% (se vende todo) y de AAPL tienes 0 acciones (hay que comprar). Por lo tanto, rebalance tiene que revisar la unión de ambos conjuntos de tickers.
+
+Como el enunciado pide una clase Stock, el precio no iría en un diccionario aparte, sino que cada Stock lo entregaría con su método de precio actual. El Portfolio guardaría las acciones con sus cantidades y, por separado, la distribución objetivo.
+
+Finalmente lo implementé de forma simple, sin pensar mucho en casos borde, así:
+
+class Stock:
+
+    def __init__(self, id, quantity, price):
+        """
+        Instance attributes (just price for simplicity)
+        """
+        self.id       = id 
+        self.quantity = quantity 
+        self.price    = price      
+
+    def current_price(self):
+        """
+        Receives last available price (assuming it receives price and saves it)
+        """
+        return self.price
+
+class Portfolio:
+
+    def __init__(self, stocks, allocated_stocks):
+        """
+        Instance attributes (stock of collection and allocated stocks)
+        """
+        self.stocks           = stocks           # Actual stocks      e.g. [Stock("A", 10, 1000), Stock("B", 50, 500)]   
+        self.allocated_stocks = allocated_stocks # Aimed distribution e.g. {"A": 0.9, "B", pct: 0.1}
+
+    def rebalance(self):
+        """
+        Calculates stocks that should be sold/bought to have a balanced Portfolio based on the portfolio's allocation
+        """
+        sell_or_buy = {}
+        portfolio_value = sum(stock.quantity*stock.current_price() for stock in self.stocks)
+
+        for stock in self.stocks:
+            aimed_stock_pct       = self.allocated_stocks.get(stock.id, 0)
+            aimed_stock_qty       = (aimed_stock_pct*portfolio_value)/stock.current_price()
+            sell_or_buy[stock.id] = aimed_stock_qty - stock.quantity
+
+        return sell_or_buy # Negative = selling, Positive = buying
+
+if __name__ == "__main__":
+    portfolio = Portfolio(
+        stocks=[Stock("A", 10, 1000), Stock("B", 50, 500)],
+        allocated_stocks={"A": 0.9, "B": 0.1},
+    )
+    print(portfolio.rebalance())
+
+Y lo corri y funciono, deje también un readme explicando como pedian, hay alguna mejora o feedback inmediato que tengas respecto al código?
+
+Está claro y la lógica es correcta: tu ejemplo debería devolver {"A": 21.5, "B": -43.0}, es decir, comprar 21,5 de A y vender 43 de B. Antes de entregarlo arreglaría esto:
+
+Importante
+
+Se ignoran acciones del objetivo que no tienes. Solo recorres self.stocks, así que con {"A": 0.5, "C": 0.5} nunca te dirá que compres C, y no avisa. Como necesitas su precio, la opción más simple es exigir que venga como Stock("C", 0, precio) y lanzar un error si falta. Puedes comparar las claves de allocated_stocks con los ids de stocks.
+No validas que los porcentajes sumen 1. Con 0.9 y 0.5 te daría una respuesta imposible de ejecutar. Basta una validación en __init__, usando math.isclose por la precisión de los decimales.
+El comentario de ejemplo tiene un error: {"A": 0.9, "B", pct: 0.1} debería ser {"A": 0.9, "B": 0.1}.
+
+Diseño (podrían preguntártelo)
+
+quantity dentro de Stock mezcla la acción en el mercado (ticker y precio) con tu posición (cuántas tienes). Se puede dejar así por simplicidad, pero dilo en el README.
+El docstring "just price for simplicity" ya no calza, porque también guardas id y quantity.
+id pisa una función nativa de Python; ticker sería más descriptivo.
+
+Para el README
+
+Declara los supuestos: se permiten fracciones de acciones, no hay comisiones, las ventas financian las compras y los precios son mayores que cero (con precio 0 el código falla al dividir).
+
+También agregaría dos o tres tests: portafolio ya balanceado, acción fuera del objetivo (se vende todo) y acción nueva con cantidad 0.
+
+Y como el enunciado lo pide, recuerda adjuntar esta conversación en la entrega.
