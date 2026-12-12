@@ -48,8 +48,7 @@ X_A = A_desired_stock_quantity - A_actual_stock_quantity = A_desired_stock_quant
 X_B = B_desired_stock_quantity - B_actual_stock_quantity = B_desired_stock_quantity - 50
 ```
 
-If the result is negative is to sell, and if it's positive it's to buy. That's my solution to the exercise :) 
-For sure it can be improved a lot, I tried to keep it simple based on the expected time to be spent on the task :)
+If the result is negative is to sell, and if it's positive it's to buy. That's my solution to the exercise. For sure it can be improved but I tried to keep it simple based on the expected time to be spent on the task :)
 
 ## Use of LLMs
 
