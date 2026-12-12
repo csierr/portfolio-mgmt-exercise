@@ -50,6 +50,8 @@ X_B = B_desired_stock_quantity - B_actual_stock_quantity = B_desired_stock_quant
 
 If the result is negative is to sell, and if it's positive it's to buy. That's my solution to the exercise. For sure it can be improved but I tried to keep it simple based on the expected time to be spent on the task :)
 
+At the end I added the case I based on as a health check during development that allowed me to catch some errors when writing.
+
 ## Use of LLMs
 
 For use of LLMs here I attach my Claude conversation, which was pretty short. I currently have not renewed my personal plan and only have the one I use for work on another computer, so for this I limited myself to search and refresh some concepts at Geeks4Geeks for fun and to feel different, but I use Claude Code on a daily basis for my development tasks at work as a Software/ML Engineer. 
